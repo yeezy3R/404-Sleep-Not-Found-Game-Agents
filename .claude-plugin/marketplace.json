@@ -1,0 +1,15 @@
+{
+  "name": "yeezy3r-jogos",
+  "description": "Marketplace com a equipa de jogos do Diogo (404 Sleep Not Found).",
+  "owner": {
+    "name": "yeezy3R",
+    "url": "https://github.com/yeezy3R"
+  },
+  "plugins": [
+    {
+      "name": "equipa-jogos",
+      "source": ".",
+      "description": "Equipa de agentes de IA para criar jogos e game jams, com comandos, templates Unity, hooks e MCP."
+    }
+  ]
+}

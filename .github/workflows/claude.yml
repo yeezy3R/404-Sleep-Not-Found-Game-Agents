@@ -1,0 +1,85 @@
+name: Claude
+
+# Precisa de um destes segredos no repositório (Settings > Secrets and variables > Actions):
+#   CLAUDE_CODE_OAUTH_TOKEN  (usa a tua subscrição; cria-se com `claude setup-token`)
+#   ANTHROPIC_API_KEY        (paga por uso, na Claude Console)
+# Sem segredo, os jobs terminam sem erro e não fazem nada.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned]
+  pull_request:
+    types: [opened, ready_for_review]
+
+jobs:
+  # Escreve @claude numa issue ou num pull request e ele faz o pedido.
+  responder:
+    if: >
+      github.event_name != 'pull_request' &&
+      (github.event.comment.author_association == 'OWNER' || github.event.issue.author_association == 'OWNER') &&
+      (contains(github.event.comment.body, '@claude') || contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      TEM_CHAVE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.TEM_CHAVE == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: env.TEM_CHAVE == 'true'
+        with:
+          node-version: 22
+      - uses: anthropics/claude-code-action@v1
+        if: env.TEM_CHAVE == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: "--max-turns 60"
+
+  # Revisão automática de cada pull request novo, com o agente de segurança e o revisor.
+  rever:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      TEM_CHAVE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.TEM_CHAVE == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: env.TEM_CHAVE == 'true'
+        with:
+          node-version: 22
+      - uses: anthropics/claude-code-action@v1
+        if: env.TEM_CHAVE == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Revê o pull request #${{ github.event.pull_request.number }} do repositório ${{ github.repository }}.
+            Segue o CLAUDE.md. Compara com origin/${{ github.event.pull_request.base.ref }}.
+            Usa o subagente `revisor` (sem MCP do Unity: só lê o código e a configuração).
+            Publica UM comentário no pull request, na língua da descrição do PR, com:
+            correções pedidas, outros problemas, sugestões,
+            e no fim o veredicto PRONTO PARA MERGE ou PRECISA DE CORREÇÕES.
+            Não alteres ficheiros nem faças commits.
+          claude_args: "--max-turns 40 --allowedTools Read,Grep,Glob,Task,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr comment:*),Bash(gh pr view:*),Bash(gh pr diff:*)"

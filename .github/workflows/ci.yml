@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agentes:
+    name: Configuração dos agentes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/validar-config.mjs
+      - run: node scripts/testar-hooks.mjs
+
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node (só corre se existir package.json)
+      - uses: actions/setup-node@v4
+        if: ${{ hashFiles('package.json') != '' }}
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm ci || npm install
+      - name: Lint
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run lint --if-present
+      - name: Tipos
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run typecheck --if-present
+      - name: Testes
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm test --if-present
+        env:
+          CI: true
+      - name: Build
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run build --if-present
+      - name: Testes ponta a ponta
+        if: ${{ hashFiles('playwright.config.ts', 'playwright.config.js', 'playwright.config.mjs') != '' }}
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      # Python (só corre se existir pyproject.toml ou requirements.txt)
+      - uses: actions/setup-python@v5
+        if: ${{ hashFiles('pyproject.toml', 'requirements.txt') != '' }}
+        with:
+          python-version: "3.12"
+      - name: Testes Python
+        if: ${{ hashFiles('pyproject.toml', 'requirements.txt') != '' }}
+        run: |
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; else pip install -e ".[dev]" || pip install -e .; fi
+          pip install ruff pytest
+          ruff check .
+          pytest -q || [ $? -eq 5 ]

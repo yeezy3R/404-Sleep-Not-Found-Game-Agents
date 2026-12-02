@@ -1,0 +1,12 @@
+{
+  "name": "equipa-jogos",
+  "displayName": "404 Sleep Not Found - Equipa de Jogos",
+  "version": "1.0.0",
+  "description": "Equipa de 12 agentes para criar jogos e ganhar game jams: produtor, game designer, level designer, narrativa, gamedev, game feel, artista, som, playtester, revisor, publicador e pesquisador. Inclui /novo-jogo, /feature, /jam (relógio, cortes e equipa), /playtest, /rever, /build, /pitch e /memoria, 14 templates Unity, hooks e MCP (incluindo o MCP for Unity).",
+  "author": { "name": "yeezy3R", "url": "https://github.com/yeezy3R" },
+  "repository": "https://github.com/yeezy3R/404-Sleep-Not-Found-Game-Agents",
+  "license": "MIT",
+  "keywords": ["games", "gamedev", "game-jam", "unity", "agents", "subagents"],
+  "agents": ["./.claude/agents/artista.md","./.claude/agents/game-designer.md","./.claude/agents/game-feel.md","./.claude/agents/gamedev.md","./.claude/agents/level-designer.md","./.claude/agents/narrativa.md","./.claude/agents/pesquisador.md","./.claude/agents/playtester.md","./.claude/agents/produtor.md","./.claude/agents/publicador.md","./.claude/agents/revisor.md","./.claude/agents/som.md"],
+  "skills": "./.claude/skills/"
+}
